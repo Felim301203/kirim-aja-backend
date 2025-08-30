@@ -1,0 +1,221 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  password          String
+  avatar            String?   @map("avatar")
+  phoneNumber       String    @map("phone_number")
+  roleId            String    @map("role_id")
+
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  role              Role      @relation(fields: [roleId], references: [id])
+  EmployeeBranches  EmployeeBranch[]
+  UserAddress       UserAddress[]
+  ShipmentDetail    ShipmentDetail[]
+  ShipmentHistory   ShipmentHistory[]
+  ShipmentBranchLog ShipmentBranchLog[]
+  @@map("users")
+  
+}
+
+model Role {
+  id              String      @id @default(uuid())
+  name            String
+  key             String
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user            User[]
+  rolePermissions RolePermission[]
+  
+  @@map("roles")
+}
+
+model Permission {
+  id            String   @id @default(uuid())
+  name          String
+  key           String   @unique
+  resource      String  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String     @map("role_id")
+  permissionId String     @map("permission_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Branch {
+  id              String        @id @default(uuid())
+  name            String 
+  address         String
+  phoneNumber     String        @map("phone_number")
+  email           String?       @unique
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@map("branches")
+
+  EmployeeBranches EmployeeBranch[]
+  ShipmentHistory ShipmentHistory[]
+  ShipmentBranchLog ShipmentBranchLog[]
+}
+
+model EmployeeBranch {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  branchId  String   @map("branch_id")
+  type      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  employee  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("employee_branches")
+}
+
+model UserAddress {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  address   String  
+  tag       String?
+  label     String?
+  photo     String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId] , references: [id])
+
+  @@map("user_addresses")
+  ShipmentDetail ShipmentDetail[]
+}
+
+model Shipment {
+  id              String    @id @default(uuid())
+  paymentStatus   String    @map("payment_status")
+  deliveryStatus  String?   @map("delivery_status")
+  trackingNumber  String?   @map("tracking_number")
+  qrCodeImage     String?   @map("qr_code_image")
+  price           Float?    
+  distance        Float?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  ShipmentDetail  ShipmentDetail[]
+  ShipmentHistory ShipmentHistory[]
+  Payment Payment[]
+  @@map("shipments")
+  ShipmentBranchLog ShipmentBranchLog[]
+}
+
+model ShipmentDetail {
+  id                    String   @id @default(uuid())
+  shipmentId            String   @map("shipment_id")
+  userId                String   @map("user_id")
+  pickupAddresssId      String   @map("pickup_address_id")
+  weight                Float?
+  deliveryType          String   @map("delivery_type")
+  destinationAddress    String   @map("destination_address")
+  destinationLatitude   Float?   @map("destination_latitude")
+  destinationLongitude  Float?   @map("destination_longitude")
+  packageType           String   @map("pakage_type")
+  pickupProof           String?  @map("pickup_proof")
+  recipientProof        String?  @map("recipient_proof")
+  recipientName         String   @map("recipient_name")
+  recipientPhone        String   @map("recipient_phone")
+
+  basePrice             Float?   @map("base_price")
+  weightPrice           Float?   @map("weight_price")
+  distacnePrice         Float?   @map("distance_price")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+  shipment              Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address               UserAddress @relation(fields: [pickupAddresssId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_details")
+}
+
+model ShipmentHistory {
+  id                    String    @id @default(uuid())
+  shipmentId            String    @map("shipment_id")
+  userId                String?   @map("user_id")
+  branchId              String?   @map("branch_id")
+  status                String
+  description           String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  shipment              Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  user                  User?     @relation(fields: [userId], references: [id],onDelete: Cascade)
+  branch                Branch?   @relation(fields: [branchId], references: [id],onDelete: Cascade)
+
+  @@map("shipment_history")
+}
+
+model Payment {
+  id                    String    @id @default(uuid())
+  shipmentId            String    @map("shipment_id")
+  externalId            String?   @map("external_id")
+  invoiceId             String?   @map("invoice_id")
+  paymentMethod         String?   @map("payment_method")
+  status                String?
+  invoiceUrl            String?   @map("invoice_url")
+  expiryDate            DateTime? @map("expiry_date")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  shipment              Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model ShipmentBranchLog{
+  id                    String    @id @default(uuid())
+  shipmentId            String    @map("shipment_id")
+  branchId              String    @map("branch_id")
+  trackingNumber        String    @map("tracking_number")
+  type                  String
+  status                String
+  description           String?
+  scannedByUserId       String    @map("scanned_by_user_id")
+  scanTime              DateTime  @default(now()) @map("scan_time")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  shipment              Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  branch                Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  scannedByUser         User      @relation(fields: [scannedByUserId], references: [id], onDelete: Cascade)
+
+  @@map("shipment_branch_logs")
+}
