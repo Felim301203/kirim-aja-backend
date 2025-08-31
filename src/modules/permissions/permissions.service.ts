@@ -48,17 +48,23 @@ export class PermissionsService {
         );
     }
 
-    async userHasAnyPermission(userId: string): Promise<boolean> {
+    async userHasAnyPermissions(
+        userId: string,
+        permissions: string[],
+    ): Promise<boolean> {
         const userPermissions = await this.getUserPermissions(userId);
-        return userPermissions.some((permission) =>
+        return permissions.some((permission) =>
             userPermissions.includes(permission),
         );
     }
 
-    async userHasAllSessions(userId: string): Promise<boolean> {
+    async userHasAllpermissions(
+        userId: string,
+        permissions: string[],
+    ): Promise<boolean> {
         const userPermissions = await this.getUserPermissions(userId);
         return userPermissions.every((permission) =>
-            userPermissions.includes(permission),
+            permissions.includes(permission),
         );
     }
 }
